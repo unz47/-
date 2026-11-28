@@ -5,7 +5,16 @@
 import type { OcrLine, OcrResult, ParsedReceipt } from "./types";
 
 // 最終支払額（税込）を指すラベル。"計" 単体は "小計"(税抜) に誤マッチするので入れない。
-const TOTAL_KEYWORDS = ["合計", "お会計", "お支払", "ご請求", "総額"];
+const TOTAL_KEYWORDS = [
+  "合計",
+  "お会計",
+  "お支払",
+  "ご請求",
+  "総額",
+  "お買上",
+  "ご利用金額",
+  "領収金額",
+];
 // 税抜・小計は最終支払額ではないので合計候補から除外する（§11.9: 税抜を拾う誤りを防ぐ）。
 const TAX_EXCLUDED_KEYWORDS = ["小計", "税抜", "税抜き", "本体価格"];
 // 税込が明示されている合計行を優先するためのヒント。
@@ -23,9 +32,20 @@ const STORE_BLOCKLIST = [
   "現金",
   "クレジット",
   "ありがとう",
+  "いらっしゃいませ",
+  "毎度",
+  "ご来店",
+  "登録番号",
+  "責No",
+  "担当",
+  "〒",
 ];
 
 const DATE_RE = /(20\d{2})[年/.\-]\s*(\d{1,2})[月/.\-]\s*(\d{1,2})/;
+// 令和表記（R8.11.27 / 令和8年11月27日）と 2 桁年（26/11/27）。
+const REIWA_RE =
+  /(?:令和|R)\s*(\d{1,2})[年/.\-]\s*(\d{1,2})[月/.\-]\s*(\d{1,2})/;
+const SHORT_DATE_RE = /(?<!\d)(\d{2})[/.](\d{1,2})[/.](\d{1,2})(?!\d)/;
 const TIME_RE = /(\d{1,2}):(\d{2})/;
 /** 同じ視覚行とみなす y 距離のしきい値（正規化座標）。 */
 const SAME_ROW_DY = 0.02;
@@ -44,7 +64,30 @@ function yenOf(line: string): number | null {
 }
 
 function isDateOrTimeLine(line: string): boolean {
-  return DATE_RE.test(line) || TIME_RE.test(line);
+  return DATE_RE.test(line) || TIME_RE.test(line) || !!dateOf(line);
+}
+
+/** 照合用に空白を除き全角英数を半角へ（OCR は「合 計」のように字間を空けがち）。 */
+function compact(text: string): string {
+  return text
+    .replace(/[Ａ-Ｚａ-ｚ０-９]/g, (c) =>
+      String.fromCharCode(c.charCodeAt(0) - 0xfee0),
+    )
+    .replace(/[\s　]/g, "");
+}
+
+/** 行から [年, 月, 日] を取り出す（西暦4桁 / 令和 / 2桁年）。 */
+function dateOf(line: string): [number, number, number] | null {
+  const t = compact(line);
+  const full = t.match(DATE_RE);
+  if (full) return [Number(full[1]), Number(full[2]), Number(full[3])];
+  const r = t.match(REIWA_RE);
+  if (r) return [2018 + Number(r[1]), Number(r[2]), Number(r[3])];
+  // 2桁年は空白を詰めると時刻とくっつく（"26/11/02 08:15"）ので、空白を残した行で見る。
+  const short = line.match(SHORT_DATE_RE);
+  if (short)
+    return [2000 + Number(short[1]), Number(short[2]), Number(short[3])];
+  return null;
 }
 
 export function parseReceipt(result: OcrResult): ParsedReceipt {
@@ -55,10 +98,9 @@ export function parseReceipt(result: OcrResult): ParsedReceipt {
   // --- 日付・時刻（先に確定）---
   let occurredAt: string | undefined;
   let dateConfidence: number | undefined;
-  const dateLine = lines.find((l) => DATE_RE.test(l.text));
+  const dateLine = lines.find((l) => dateOf(l.text));
   if (dateLine) {
-    const d = dateLine.text.match(DATE_RE)!;
-    const [y, mo, da] = [Number(d[1]), Number(d[2]), Number(d[3])];
+    const [y, mo, da] = dateOf(dateLine.text)!;
     // 時刻は日付行か、その近くの別行から拾う。
     const timeLine =
       (TIME_RE.test(dateLine.text) ? dateLine : undefined) ??
@@ -73,15 +115,16 @@ export function parseReceipt(result: OcrResult): ParsedReceipt {
   // --- 金額（税込の合計を優先。税抜/小計は除外。同一行の¥候補をy座標で拾う）---
   let amount: number | undefined;
   let amountConfidence: number | undefined;
+  let amountFromTotalLine = false;
 
   // 合計系の行から、税抜/小計を除外。税込が明示された行があればそれを優先する。
   const totalLines = lines.filter(
     (l) =>
-      TOTAL_KEYWORDS.some((k) => l.text.includes(k)) &&
-      !TAX_EXCLUDED_KEYWORDS.some((s) => l.text.includes(s)),
+      TOTAL_KEYWORDS.some((k) => compact(l.text).includes(k)) &&
+      !TAX_EXCLUDED_KEYWORDS.some((s) => compact(l.text).includes(s)),
   );
   const taxIncluded = totalLines.filter((l) =>
-    TAX_INCLUDED_HINT.some((h) => l.text.includes(h)),
+    TAX_INCLUDED_HINT.some((h) => compact(l.text).includes(h)),
   );
   const candidates = taxIncluded.length ? taxIncluded : totalLines;
 
@@ -93,6 +136,7 @@ export function parseReceipt(result: OcrResult): ParsedReceipt {
     if (inline !== null) {
       amount = inline;
       amountConfidence = kw.confidence;
+      amountFromTotalLine = true;
       break;
     }
     // ラベルと金額が別行（左右）なケース。y 座標が近い ¥候補を採用。
@@ -103,6 +147,7 @@ export function parseReceipt(result: OcrResult): ParsedReceipt {
     if (sameRow) {
       amount = sameRow.v!;
       amountConfidence = sameRow.line.confidence;
+      amountFromTotalLine = true;
       break;
     }
   }
@@ -130,7 +175,7 @@ export function parseReceipt(result: OcrResult): ParsedReceipt {
       t.length >= 2 &&
       yenOf(t) === null &&
       !isDateOrTimeLine(t) &&
-      !STORE_BLOCKLIST.some((b) => t.includes(b))
+      !STORE_BLOCKLIST.some((b) => compact(t).includes(b))
     );
   });
   if (store) {
@@ -144,10 +189,66 @@ export function parseReceipt(result: OcrResult): ParsedReceipt {
   return {
     amount,
     amountConfidence,
+    amountFromTotalLine,
     merchant,
     merchantConfidence,
     occurredAt,
     dateConfidence,
     rawLines: texts,
+    layoutRows: toLayoutRows(lines),
   };
+}
+
+/** 支払額ではない数字が載る行（お預り・お釣り・小計・税など）。 */
+const NON_TOTAL_ROW = [
+  "お預",
+  "お釣",
+  "おつり",
+  "釣銭",
+  "小計",
+  "税抜",
+  "対象",
+  "消費税",
+  "内税",
+  "ポイント",
+  "残高",
+];
+
+/**
+ * 同じ視覚行（y が近い）を左→右に並べて 1 行にしたテキスト（上→下）。
+ * Vision は「合計」と「¥646」を別の観測として返すので、LLM にはレイアウトを戻して渡す。
+ */
+export function toLayoutRows(lines: OcrLine[]): string[] {
+  const sorted = [...lines].sort((a, b) => b.y - a.y);
+  const rows: OcrLine[][] = [];
+  for (const l of sorted) {
+    const cy = l.y + l.height / 2;
+    const row = rows.find((r) => {
+      const ref = r[0];
+      const rcy = ref.y + ref.height / 2;
+      return Math.abs(rcy - cy) < Math.max(ref.height, l.height) * 0.6;
+    });
+    if (row) row.push(l);
+    else rows.push([l]);
+  }
+  return rows.map((r) =>
+    r
+      .sort((a, b) => a.x - b.x)
+      .map((l) => l.text.trim())
+      .join("  "),
+  );
+}
+
+/** お預り・お釣り・小計など、支払額でない行にだけ現れる数字。 */
+export function nonTotalNumbers(rows: string[]): Set<number> {
+  const out = new Set<number>();
+  for (const row of rows) {
+    const c = compact(row);
+    if (!NON_TOTAL_ROW.some((k) => c.includes(k))) continue;
+    if (TOTAL_KEYWORDS.some((k) => c.includes(k))) continue;
+    for (const m of row.matchAll(/\d{1,3}(?:,\d{3})+|\d+/g)) {
+      out.add(Number(m[0].replace(/,/g, "")));
+    }
+  }
+  return out;
 }

@@ -6,13 +6,11 @@ import { useCategoryMap } from "@/entities/category/model/use-categories";
 import { deleteExpense } from "@/entities/expense/model/expense-repo";
 import { useExpenses } from "@/entities/expense/model/use-expenses";
 import { AddExpenseForm } from "@/features/add-expense/add-expense-form";
-import { ReceiptScanButton } from "@/features/scan-receipt/receipt-scan-button";
+import { QuickAdd } from "@/features/quick-add/quick-add";
 import type { Expense } from "@/shared/db/types";
-import { scanReceipt, toPrefill, type ReceiptPrefill } from "@/shared/ocr";
 import { formatDayHeader } from "@/shared/lib/date";
 import { formatYen } from "@/shared/lib/money";
 import { hapticWarning } from "@/shared/lib/haptics";
-import { Fab } from "@/shared/ui/fab";
 
 interface Section {
   date: string;
@@ -23,10 +21,7 @@ interface Section {
 export function ExpensesScreen() {
   const expenses = useExpenses();
   const catMap = useCategoryMap();
-  const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
-  const [prefill, setPrefill] = useState<ReceiptPrefill | null>(null);
-  const [scanSeq, setScanSeq] = useState(0);
 
   const sections = useMemo<Section[]>(() => {
     const byDate = new Map<string, Expense[]>();
@@ -47,30 +42,13 @@ export function ExpensesScreen() {
       `${formatYen(e.amount)} を削除しますか？`,
       [
         { text: "閉じる", style: "cancel" },
-        { text: "削除", style: "destructive", onPress: () => deleteExpense(e.id) },
+        {
+          text: "削除",
+          style: "destructive",
+          onPress: () => deleteExpense(e.id),
+        },
       ],
     );
-  }
-
-  function closeForm() {
-    setAdding(false);
-    setEditing(null);
-    setPrefill(null);
-  }
-  function onScanned(p: ReceiptPrefill) {
-    setEditing(null);
-    setPrefill(p);
-    setScanSeq((n) => n + 1);
-  }
-  // 確認フォームからの「撮り直し」: 再スキャンして prefill を差し替える（キャンセルは現状維持）。
-  async function rescan() {
-    const out = await scanReceipt();
-    if (out.status === "ok") {
-      setPrefill(toPrefill(out.receipt));
-      setScanSeq((n) => n + 1);
-    } else if (out.status === "error") {
-      Alert.alert("読み取り失敗", out.message);
-    }
   }
 
   return (
@@ -82,7 +60,9 @@ export function ExpensesScreen() {
       {expenses.length === 0 ? (
         <View className="flex-1 items-center justify-center gap-2 px-6">
           <Text className="text-text-secondary">まだ支出がありません</Text>
-          <Text className="text-xs text-text-muted">右下の ＋ から追加</Text>
+          <Text className="text-xs text-text-muted">
+            右下のカメラでレシートを撮ると、自動で入力されます
+          </Text>
         </View>
       ) : (
         <SectionList
@@ -117,18 +97,17 @@ export function ExpensesScreen() {
         />
       )}
 
-      <ReceiptScanButton onScanned={onScanned} />
+      {/* 新規追加（レシート/音声/手入力）は QuickAdd が持つ。ここは編集用のフォームだけ。 */}
+      <QuickAdd layout="fab" />
 
-      <Fab onPress={() => setAdding(true)} accessibilityLabel="支出を追加" />
-
-      <AddExpenseForm
-        key={editing?.id ?? (prefill ? `prefill-${scanSeq}` : "new")}
-        visible={adding || !!editing || !!prefill}
-        editing={editing ?? undefined}
-        prefill={prefill ?? undefined}
-        onRescan={prefill ? rescan : undefined}
-        onClose={closeForm}
-      />
+      {editing && (
+        <AddExpenseForm
+          key={editing.id}
+          visible
+          editing={editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </SafeAreaView>
   );
 }

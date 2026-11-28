@@ -45,7 +45,7 @@ export function AddExpenseForm({
     () => editing?.amount ?? prefill?.amount ?? null,
   );
   const [categoryId, setCategoryId] = useState<string | null>(
-    editing?.categoryId ?? null,
+    editing?.categoryId ?? prefill?.categoryId ?? null,
   );
   const [date, setDate] = useState(
     () => editing?.date ?? prefill?.date ?? format(new Date(), "yyyy-MM-dd"),
@@ -98,7 +98,13 @@ export function AddExpenseForm({
     >
       <View className="flex-row items-center justify-between">
         <Text className="text-lg font-bold text-text-primary">
-          {editing ? "支出を編集" : prefill ? "レシートから追加" : "支出を追加"}
+          {editing
+            ? "支出を編集"
+            : prefill?.source === "voice"
+              ? "音声から追加"
+              : prefill
+                ? "レシートから追加"
+                : "支出を追加"}
         </Text>
         {onRescan && (
           <Pressable
@@ -108,14 +114,30 @@ export function AddExpenseForm({
             className="flex-row items-center gap-1 rounded-full border border-border bg-surface-raised px-3 py-1.5 active:opacity-70"
           >
             <Ionicons
-              name="camera-reverse-outline"
+              name={
+                prefill?.source === "voice"
+                  ? "mic-outline"
+                  : "camera-reverse-outline"
+              }
               size={16}
               color={colors.accent}
             />
-            <Text className="text-xs text-accent">撮り直し</Text>
+            <Text className="text-xs text-accent">
+              {prefill?.source === "voice" ? "話し直す" : "撮り直し"}
+            </Text>
           </Pressable>
         )}
       </View>
+      {prefill?.transcript ? (
+        <Text className="text-sm text-text-secondary">
+          「{prefill.transcript}」
+        </Text>
+      ) : null}
+      {prefill?.tier === "llm" && (
+        <Text className="text-[11px] text-text-muted">
+          端末内 AI で読み取りました（外部送信なし）
+        </Text>
+      )}
       {prefill &&
         (prefill.uncertain.amount ||
           prefill.uncertain.date ||
@@ -154,7 +176,7 @@ export function AddExpenseForm({
         placeholder="例: セブンイレブン"
       />
 
-      {prefill && (
+      {prefill?.source === "receipt" && (
         <View className="gap-1">
           <Text className="text-xs text-text-secondary">
             レシート読み取り結果

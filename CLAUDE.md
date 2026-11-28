@@ -102,7 +102,9 @@ pnpm build            # 本番ビルド（最終確認）
 - **★v1.2.0（ブランチ `v1.2.0`, 2026-11-23, PROJECT_PLAN §12.9, 未提出）**: Expo SDK 57（Hermes メモリ回帰の解消）＋
   ストアレビュー依頼（expo-store-review、保存直後・7日/10件/版ごと1回/120日間隔）＋
   **サブスクの見直し（取捨選択）**（スワイプで必要/迷う/解約候補、`sub_reviews`=migration 0005、§12.10）。
-  タブは4つに（設定はホーム右上の歯車→スタック画面、ルート Stack＋`app/(tabs)/`、§12.11。ストアのスクショ要撮り直し）。expo-doctor は Xcode 26.4+ を要求するが
+  タブは4つに（設定はホーム右上の歯車→スタック画面、ルート Stack＋`app/(tabs)/`、§12.11。ストアのスクショ要撮り直し）。
+  **レシート記録を主役に＋音声入力**（書類スキャナ・Foundation Models 抽出・端末内音声認識・カテゴリ自動選択、§12.12。
+  ネイティブ `modules/vision-ocr` / `modules/speech-input`。要実機確認: スキャナ・音声・FM）。expo-doctor は Xcode 26.4+ を要求するが
   手元 26.2 でも Release ビルド・起動確認済み。v1.1.0 が公開されてから main 系へ取り込み・提出する。
 - **★OTA アップデート（EAS Update, 2026-11-23, PROJECT_PLAN §12.8）**: v1.1.0 バイナリに同梱。
   配信 `cd mobile && EAS_NO_VCS=1 npx eas-cli update --channel production --message "..." --non-interactive`。

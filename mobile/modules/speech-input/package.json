@@ -1,0 +1,7 @@
+{
+  "name": "speech-input",
+  "version": "1.0.0",
+  "description": "端末内音声認識（SFSpeechRecognizer, requiresOnDeviceRecognition）。外部送信なし。",
+  "main": "index.ts",
+  "private": true
+}

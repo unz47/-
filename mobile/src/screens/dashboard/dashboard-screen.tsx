@@ -8,6 +8,7 @@ import { useCategoryMap } from "@/entities/category/model/use-categories";
 import { useExpenses } from "@/entities/expense/model/use-expenses";
 import { useSubscriptions } from "@/entities/subscription/model/use-subscriptions";
 import { BudgetTile } from "@/features/budget/budget-tile";
+import { QuickAdd } from "@/features/quick-add/quick-add";
 import { MerchantSection } from "@/features/insights/merchant-section";
 import { RaiseImpactTile } from "@/features/insights/raise-impact-tile";
 import { TimeOfDaySection } from "@/features/insights/time-of-day-section";
@@ -80,6 +81,9 @@ export function DashboardScreen() {
             />
           </Pressable>
         </View>
+
+        {/* 記録の入口（レシートが主役。音声・写真・手入力） */}
+        <QuickAdd layout="home" />
 
         {/* 主役タイル: 当月総支出（カウントアップ＋前月比） */}
         <Card className="gap-1">

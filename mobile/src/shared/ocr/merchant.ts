@@ -15,7 +15,9 @@ function toHalfWidth(s: string): string {
  * 辞書なしには一般に判定できず、誤マージのリスクが高い（§11.4）。支店違いの統合は
  * ユーザーの手動マージに委ねる前提。空文字になったら undefined（キーにしない）。
  */
-export function merchantKey(name: string | undefined | null): string | undefined {
+export function merchantKey(
+  name: string | undefined | null,
+): string | undefined {
   if (!name) return undefined;
   let s = toHalfWidth(name).toLowerCase();
   // 店舗番号だけ除去（明確に番号と分かるもの）

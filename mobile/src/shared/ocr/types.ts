@@ -23,12 +23,20 @@ export interface OcrResult {
 export interface ParsedReceipt {
   amount?: number; // 円・整数（合計）
   amountConfidence?: number;
+  /** 金額を「合計」等のキーワード行から取れたか（最大値フォールバックでない＝信頼できる） */
+  amountFromTotalLine?: boolean;
   merchant?: string; // 印字された店名（生）
   merchantConfidence?: number;
   occurredAt?: string; // 購入日時 ISO（時刻が取れなければ日付のみ）
   dateConfidence?: number;
+  /** 端末内 LLM が選んだカテゴリ名（ユーザーのカテゴリ一覧から。最終決定は category-suggest）。 */
+  categoryName?: string;
+  /** 端末内 LLM による補足メモ（品目の要約など）。 */
+  memo?: string;
   /** デバッグ/確認用に、認識した全行（上→下）。 */
   rawLines: string[];
+  /** 同じ視覚行を横に並べ直した行（上→下）。LLM への入力と裏取りに使う。 */
+  layoutRows?: string[];
 }
 
 /**
@@ -43,6 +51,8 @@ export type ExtractionTier = "llm" | "heuristic";
 export interface OcrCapabilities {
   /** 端末内 LLM（Foundation Models）が使えるか。 */
   onDeviceLLM: boolean;
+  /** VisionKit の書類スキャナが使えるか。 */
+  documentScanner?: boolean;
 }
 
 /** OCR エンジンの抽象。端末（iOS ネイティブ Vision）でだけ利用可能。 */

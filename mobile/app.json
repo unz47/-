@@ -25,7 +25,8 @@
           "ja",
           "en"
         ],
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "NSSpeechRecognitionUsageDescription": "話した内容から支出を記録するために使います。音声は端末内で文字にし、外部に送信しません。"
       }
     },
     "android": {
@@ -60,7 +61,7 @@
         {
           "cameraPermission": "レシートを撮影して金額・店名を読み取るために使います。画像は端末内で処理され、外部に送信されません。",
           "photosPermission": "レシート画像を読み取る場合に使います。画像は端末内で処理され、外部に送信されません。",
-          "microphonePermission": "動画撮影時にマイクを使用します。本アプリが音声を外部に送信することはありません。"
+          "microphonePermission": "話して支出を記録するときに使います。音声は端末内で処理し、外部に送信しません。"
         }
       ],
       "expo-image",

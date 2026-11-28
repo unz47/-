@@ -51,3 +51,32 @@ describe("parseReceipt（§11.7 スパイクで確立した型）", () => {
     expect(r.amount).toBe(980);
   });
 });
+
+describe("parseReceipt（表記ゆれ）", () => {
+  it("字間の空いた「合 計」・令和表記・挨拶行を扱う", () => {
+    const r = parseReceipt({
+      lines: [
+        line("いらっしゃいませ", 0.97),
+        line("ドラッグ ミドリ 新宿店", 0.94),
+        line("R8.11.27 18:42", 0.9),
+        line("小 計 ¥980", 0.5),
+        line("合 計 ¥1,078", 0.45),
+      ],
+    });
+    expect(r.merchant).toBe("ドラッグ ミドリ 新宿店");
+    expect(r.amount).toBe(1078);
+    expect(r.occurredAt).toBe("2026-11-27T18:42:00");
+  });
+
+  it("2桁年の日付", () => {
+    const r = parseReceipt({
+      lines: [
+        line("カフェ・ソラ", 0.95),
+        line("26/11/02 08:15", 0.9),
+        line("合計 480", 0.4),
+      ],
+    });
+    expect(r.occurredAt).toBe("2026-11-02T08:15:00");
+    expect(r.amount).toBe(480);
+  });
+});
