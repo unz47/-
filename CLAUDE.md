@@ -94,7 +94,7 @@ pnpm build            # 本番ビルド（最終確認）
   **注意: Release ビルドで新クラスのスタイルが出ない時は NativeWind の CSS キャッシュが原因**
   → `node_modules/.cache` と `$TMPDIR/metro-cache` を消して再ビルド。
   次期候補: ストアレビュー誘導（expo-store-review）/ OCRネイティブ移植 / ウィジェット+App Intents。
-- **★v1.1.0 サブスク管理の拡充（2026-11-22, PROJECT_PLAN §12.7, 2026-11-23 ビルド6で審査提出済み）**: 次回請求日・今後30日の請求・
+- **★v1.1.0 サブスク管理の拡充（2026-11-22, PROJECT_PLAN §12.7, 2026-11-24 公開済み）**: 次回請求日・今後30日の請求・
   詳細シート（年間コスト/契約期間/累計概算）・更新リマインド通知・無料体験・メモ・並び替え・解約済み集約。
   migration 0004（`memo`/`trial_ends_at`）。`app.json` version=1.1.0。ストア文言は `docs/app-store-metadata.md` 末尾。
   **検証ゲート（mobile）= `pnpm exec tsc --noEmit && pnpm lint && pnpm test` + `npx expo export --platform ios`**
@@ -106,7 +106,7 @@ pnpm build            # 本番ビルド（最終確認）
   タブは4つに（設定はホーム右上の歯車→スタック画面、ルート Stack＋`app/(tabs)/`、§12.11。ストアのスクショ要撮り直し）。
   **レシート記録を主役に＋音声入力**（書類スキャナ・Foundation Models 抽出・端末内音声認識・カテゴリ自動選択、§12.12。
   ネイティブ `modules/vision-ocr` / `modules/speech-input`。要実機確認: スキャナ・音声・FM）。expo-doctor は Xcode 26.4+ を要求するが
-  手元 26.2 でも Release ビルド・起動確認済み。v1.1.0 が公開されてから main 系へ取り込み・提出する。
+  手元 26.2 でも Release ビルド・起動確認済み。2026-12-03 に `rn-migration` へ fast-forward 取り込み済み。
 - **★OTA アップデート（EAS Update, 2026-11-23, PROJECT_PLAN §12.8）**: v1.1.0 バイナリに同梱。
   配信 `cd mobile && EAS_NO_VCS=1 npx eas-cli update --channel production --message "..." --non-interactive`。
   **runtimeVersion=appVersion: ネイティブ依存/設定を変えたら必ず version を上げてストア提出（OTA で配らない）**。
