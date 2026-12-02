@@ -85,8 +85,10 @@ export function ExpensesScreen() {
                 <Text className="text-text-primary">
                   {catMap.get(item.categoryId)?.name ?? "—"}
                 </Text>
-                {item.memo ? (
-                  <Text className="text-xs text-text-muted">{item.memo}</Text>
+                {item.merchant || item.memo ? (
+                  <Text className="text-xs text-text-muted" numberOfLines={1}>
+                    {[item.merchant, item.memo].filter(Boolean).join(" ・ ")}
+                  </Text>
                 ) : null}
               </View>
               <Text className="text-base font-semibold text-text-primary">
