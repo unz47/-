@@ -100,7 +100,7 @@ pnpm build            # 本番ビルド（最終確認）
   **検証ゲート（mobile）= `pnpm exec tsc --noEmit && pnpm lint && pnpm test` + `npx expo export --platform ios`**
   （lint は mobile 単体の `eslint.config.js`。`pnpm install --ignore-workspace` 後に動く）。
   **EAS の pnpm は eas.json で 10.30.1 に固定**（新しい pnpm は esbuild の無視したビルドスクリプトを ERR_PNPM_IGNORED_BUILDS で失敗させる。`.npmrc` に strict-dep-builds=false も）。
-- **★v1.2.0（ブランチ `v1.2.0`, 2026-11-23〜, PROJECT_PLAN §12.9〜12.12, 2026-11-28 ビルド8を ASC へアップロード＝TestFlight で実機確認中・審査未提出）**: Expo SDK 57（Hermes メモリ回帰の解消）＋
+- **★v1.2.0（ブランチ `v1.2.0`, 2026-11-23〜, PROJECT_PLAN §12.9〜12.12, 2026-12-04 ビルド9（支出一覧の店名表示を含む）を ASC へアップロード＝審査提出待ち）**: Expo SDK 57（Hermes メモリ回帰の解消）＋
   ストアレビュー依頼（expo-store-review、保存直後・7日/10件/版ごと1回/120日間隔）＋
   **サブスクの見直し（取捨選択）**（スワイプで必要/迷う/解約候補、`sub_reviews`=migration 0005、§12.10）。
   タブは4つに（設定はホーム右上の歯車→スタック画面、ルート Stack＋`app/(tabs)/`、§12.11。ストアのスクショ要撮り直し）。
