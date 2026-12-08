@@ -100,13 +100,20 @@ pnpm build            # 本番ビルド（最終確認）
   **検証ゲート（mobile）= `pnpm exec tsc --noEmit && pnpm lint && pnpm test` + `npx expo export --platform ios`**
   （lint は mobile 単体の `eslint.config.js`。`pnpm install --ignore-workspace` 後に動く）。
   **EAS の pnpm は eas.json で 10.30.1 に固定**（新しい pnpm は esbuild の無視したビルドスクリプトを ERR_PNPM_IGNORED_BUILDS で失敗させる。`.npmrc` に strict-dep-builds=false も）。
-- **★v1.2.0（ブランチ `v1.2.0`, 2026-11-23〜, PROJECT_PLAN §12.9〜12.12, 2026-12-04 ビルド9（支出一覧の店名表示を含む）を ASC へアップロード＝審査提出待ち）**: Expo SDK 57（Hermes メモリ回帰の解消）＋
+- **★v1.2.0（ブランチ `v1.2.0`, 2026-11-23〜, PROJECT_PLAN §12.9〜12.12, 2026-12-05 App Store 公開（ビルド9）。以後の JS 修正は OTA で配れる）**: Expo SDK 57（Hermes メモリ回帰の解消）＋
   ストアレビュー依頼（expo-store-review、保存直後・7日/10件/版ごと1回/120日間隔）＋
   **サブスクの見直し（取捨選択）**（スワイプで必要/迷う/解約候補、`sub_reviews`=migration 0005、§12.10）。
   タブは4つに（設定はホーム右上の歯車→スタック画面、ルート Stack＋`app/(tabs)/`、§12.11。ストアのスクショ要撮り直し）。
   **レシート記録を主役に＋音声入力**（書類スキャナ・Foundation Models 抽出・端末内音声認識・カテゴリ自動選択、§12.12。
   ネイティブ `modules/vision-ocr` / `modules/speech-input`。要実機確認: スキャナ・音声・FM）。expo-doctor は Xcode 26.4+ を要求するが
   手元 26.2 でも Release ビルド・起動確認済み。2026-12-03 に `rn-migration` へ fast-forward 取り込み済み。
+- **★広報（2026-12-08〜）**: 無料アプリで広告費は回収できないため、無料の手を先に打つ方針。
+  ASO（キーワード重複の解消・時期別プロモーション文）/ アプリ内イベント・掲載推薦の文面 / キャンペーンリンク（`ct=`、
+  アプリ側に計測を入れずに媒体別のダウンロードを見る）は `docs/app-store-metadata.md`。
+  見直し結果のシェア画像（react-native-svg の toDataURL → expo-file-system → expo-sharing、ネイティブ追加なし＝OTA 可）。
+  広報動画 `docs/promo/enlog-promo-202612.mp4`（`scripts/promo/compose.swift` で合成、ffmpeg 不要）、X 下書き `docs/promo/x-posts.md`、
+  Zenn 下書き `docs/promo/zenn-on-device-receipt-ocr.md`。**シミュレータで音声入力を始めると CoreAudio の RPC タイムアウトで落ちる**
+  （ホスト Mac のマイク権限まわり。実機で再現しないか要確認）→ 録画時は `simctl privacy revoke microphone`。
 - **★OTA アップデート（EAS Update, 2026-11-23, PROJECT_PLAN §12.8）**: v1.1.0 バイナリに同梱。
   配信 `cd mobile && EAS_NO_VCS=1 npx eas-cli update --channel production --message "..." --non-interactive`。
   **runtimeVersion=appVersion: ネイティブ依存/設定を変えたら必ず version を上げてストア提出（OTA で配らない）**。
