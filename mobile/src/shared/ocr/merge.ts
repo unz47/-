@@ -29,6 +29,15 @@ export function numbersInText(text: string): Set<number> {
 const DATE_OK = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_OK = /^([01]?\d|2[0-3]):([0-5]\d)$/;
 
+/** その時刻が本文に印字されているか（LLM は時刻が無いと 00:00 などを補うことがある）。 */
+function timeInText(text: string, hour: string, minute: string): boolean {
+  const h = Number(hour);
+  const half = text.replace(/[０-９：]/g, (c) =>
+    c === "：" ? ":" : String.fromCharCode(c.charCodeAt(0) - 0xfee0),
+  );
+  return new RegExp(`(^|\\D)0?${h}\\s*[:時]\\s*${minute}(\\D|$)`).test(half);
+}
+
 /** LLM の日付が妥当か（形式と、今日の前後1年以内）。 */
 function plausibleDate(date: string, today: Date): boolean {
   const m = date.match(DATE_OK);
@@ -45,7 +54,7 @@ const LLM_CONFIDENCE = 0.8;
 /**
  * ヒューリスティック結果をベースに、LLM の結果で上書き・補完する。
  * - 金額: LLM の合計が OCR 本文に実在すれば採用。実在しなければヒューリスティックを優先し、要確認にする。
- * - 店名・日時: LLM が読めていれば採用（日付は妥当性チェック）。
+ * - 店名・日時: LLM が読めていれば採用（日付は妥当性チェック、時刻は本文に印字があるときだけ）。
  * - カテゴリ名・メモ: LLM のみ。
  */
 export function mergeExtraction(
@@ -86,7 +95,8 @@ export function mergeExtraction(
   }
 
   if (plausibleDate(llm.date, today)) {
-    const t = llm.time.match(TIME_OK);
+    const m = llm.time.match(TIME_OK);
+    const t = m && timeInText(text, m[1], m[2]) ? m : null;
     out.occurredAt = t
       ? `${llm.date}T${t[1].padStart(2, "0")}:${t[2]}:00`
       : // 日付だけ読めたら、ヒューリスティックの時刻（同じ日なら）を残す

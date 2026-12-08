@@ -17,6 +17,7 @@ const BASE: ParsedReceipt = {
   rawLines: [
     "いらっしゃいませ",
     "zaim マート 渋谷店",
+    "2026年11月27日(金) 12:03",
     "小計 ¥1,560",
     "合計 ¥1,683",
     "お預り ¥2,000",
@@ -91,6 +92,29 @@ describe("mergeExtraction", () => {
 
 // Mac の Vision で実際に OCR した行（テスト用に描いたコンビニのレシート）。
 // 素のテキストで渡すと Foundation Models が「お預り ¥1,000」を合計と答えた（2026-11-28 実測）。
+
+describe("時刻の作り話", () => {
+  it("本文に無い時刻（00:00 など）は採らず、同日のヒューリスティック時刻を残す", () => {
+    expect(
+      mergeExtraction(BASE, llm({ time: "00:00" }), TODAY).occurredAt,
+    ).toBe("2026-11-27T12:03:00");
+    const noTime = { ...BASE, occurredAt: undefined, rawLines: ["合計 ¥1,683"] };
+    expect(
+      mergeExtraction(noTime, llm({ time: "00:00" }), TODAY).occurredAt,
+    ).toBe("2026-11-27");
+  });
+
+  it("全角や「時」区切りの印字も本文の時刻として扱う", () => {
+    const zenkaku = { ...BASE, rawLines: ["合計 ¥1,683", "１２：０３"] };
+    expect(mergeExtraction(zenkaku, llm({}), TODAY).occurredAt).toBe(
+      "2026-11-27T12:03:00",
+    );
+    const ji = { ...BASE, rawLines: ["合計 ¥1,683", "9時05分"] };
+    expect(
+      mergeExtraction(ji, llm({ time: "09:05" }), TODAY).occurredAt,
+    ).toBe("2026-11-27T09:05:00");
+  });
+});
 
 describe("実 OCR の回帰（お預りを合計と取り違えない）", () => {
   const base = parseReceipt(familymart);
