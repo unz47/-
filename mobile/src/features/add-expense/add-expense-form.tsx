@@ -7,6 +7,7 @@ import { useCategories } from "@/entities/category/model/use-categories";
 import {
   addExpense,
   updateExpense,
+  type NewExpenseInput,
 } from "@/entities/expense/model/expense-repo";
 import type { Expense } from "@/shared/db/types";
 import { merchantKey, type ReceiptPrefill } from "@/shared/ocr";
@@ -29,6 +30,8 @@ interface Props {
   prefill?: ReceiptPrefill;
   /** OCR確認時の「撮り直し」。渡されたときだけヘッダにボタンを出す。 */
   onRescan?: () => void;
+  /** 渡すと DB に保存せず、入力内容だけを返す（連続撮影の一覧から1件を直すとき）。 */
+  onApply?: (input: NewExpenseInput) => void;
 }
 
 /** 支出の手入力フォーム（ボトムシート）。新規追加 / 編集 / OCRプレフィルに対応。確認して保存。 */
@@ -38,6 +41,7 @@ export function AddExpenseForm({
   editing,
   prefill,
   onRescan,
+  onApply,
 }: Props) {
   const categories = useCategories();
   const colors = useThemeColors();
@@ -73,7 +77,7 @@ export function AddExpenseForm({
         merchantKey: merchantKey(merchantName),
       });
     } else {
-      await addExpense({
+      const input: NewExpenseInput = {
         date,
         amount,
         categoryId: cat,
@@ -82,7 +86,13 @@ export function AddExpenseForm({
         merchant: merchantName,
         merchantKey: merchantKey(merchantName),
         occurredAt: prefill?.occurredAt,
-      });
+      };
+      if (onApply) {
+        onApply(input);
+        onClose();
+        return;
+      }
+      await addExpense(input);
       maybeRequestReviewAfterSave();
     }
     hapticSuccess();
@@ -103,7 +113,9 @@ export function AddExpenseForm({
             : prefill?.source === "voice"
               ? "音声から追加"
               : prefill
-                ? "レシートから追加"
+                ? onApply
+                  ? "読み取り結果を直す"
+                  : "レシートから追加"
                 : "支出を追加"}
         </Text>
         {onRescan && (
@@ -224,7 +236,7 @@ export function AddExpenseForm({
           className="flex-1"
         />
         <Button
-          label="保存"
+          label={onApply ? "一覧に戻す" : "保存"}
           onPress={submit}
           disabled={!valid}
           className="flex-1"

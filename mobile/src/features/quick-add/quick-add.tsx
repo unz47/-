@@ -12,16 +12,20 @@ import {
 import { useCategories } from "@/entities/category/model/use-categories";
 import { useExpenses } from "@/entities/expense/model/use-expenses";
 import { AddExpenseForm } from "@/features/add-expense/add-expense-form";
+import { BatchReview } from "@/features/batch-review/batch-review";
+import type { ReceiptDraft } from "@/features/batch-review/draft";
 import { VoiceInputSheet } from "@/features/voice-input/voice-input-sheet";
 import { useThemeColors } from "@/shared/config/theme";
 import { cn } from "@/shared/lib/cn";
 import { hapticLight } from "@/shared/lib/haptics";
+import { newId } from "@/shared/lib/id";
 import {
   ocrAvailable,
   scanReceipt,
   toPrefill,
   type CaptureSource,
   type ReceiptPrefill,
+  type ScanProgress,
 } from "@/shared/ocr";
 import { ActionSheet } from "@/shared/ui/action-sheet";
 import { Card } from "@/shared/ui/card";
@@ -38,7 +42,10 @@ export function QuickAdd({ layout }: { layout: "home" | "fab" }) {
   const colors = useThemeColors();
   const categories = useCategories();
   const history = useExpenses();
-  const [scanning, setScanning] = useState(false);
+  const [progress, setProgress] = useState<ScanProgress | null>(null);
+  // 連続撮影で読み取った、まだ保存していない支出。
+  const [drafts, setDrafts] = useState<ReceiptDraft[]>([]);
+  const [batchOpen, setBatchOpen] = useState(false);
   const [prefill, setPrefill] = useState<ReceiptPrefill | null>(null);
   const [seq, setSeq] = useState(0);
   const [manual, setManual] = useState(false);
@@ -55,18 +62,27 @@ export function QuickAdd({ layout }: { layout: "home" | "fab" }) {
     hapticLight();
     setBusy(true);
     try {
-      const out = await scanReceipt(source, categories, () =>
-        setScanning(true),
-      );
+      const out = await scanReceipt(source, categories, setProgress);
       if (out.status === "ok") {
-        setPrefill(toPrefill(out.receipt, context, out.tier));
-        setSeq((n) => n + 1);
+        const scanned = out.receipts.map((scan) => ({
+          id: newId(),
+          scan,
+          prefill: toPrefill(scan.receipt, context, scan.tier),
+        }));
+        // 1枚だけなら従来どおり確認フォームへ。複数枚・追加撮影は一覧でまとめて確認する。
+        if (scanned.length === 1 && drafts.length === 0) {
+          setPrefill(scanned[0].prefill);
+          setSeq((n) => n + 1);
+        } else {
+          setDrafts((prev) => [...prev, ...scanned]);
+          setBatchOpen(true);
+        }
       } else if (out.status === "error") {
         Alert.alert("読み取りできませんでした", out.message);
       }
       // canceled / unavailable は無言
     } finally {
-      setScanning(false);
+      setProgress(null);
       setBusy(false);
     }
   }
@@ -74,6 +90,15 @@ export function QuickAdd({ layout }: { layout: "home" | "fab" }) {
   function openVoice() {
     setVoiceKey((k) => k + 1);
     setVoice(true);
+  }
+
+  // 一覧からの「続けて撮る」。取り消しても一覧に戻す。
+  function scanMore() {
+    setBatchOpen(false);
+    setTimeout(async () => {
+      await scan("scanner");
+      setBatchOpen(true);
+    }, AFTER_CLOSE_MS);
   }
 
   function closeForm() {
@@ -93,12 +118,15 @@ export function QuickAdd({ layout }: { layout: "home" | "fab" }) {
 
   const sheets = (
     <>
-      <Modal visible={scanning} transparent animationType="fade">
+      <Modal visible={!!progress} transparent animationType="fade">
         <View className="flex-1 items-center justify-center bg-black/40">
           <View className="items-center gap-3 rounded-2xl bg-surface px-8 py-6">
             <ActivityIndicator color={colors.accent} />
             <Text className="text-sm text-text-primary">
               レシートを読み取り中…
+              {progress && progress.total > 1 && progress.current > 0
+                ? ` ${progress.current}/${progress.total}`
+                : ""}
             </Text>
             <Text className="text-[11px] text-text-muted">
               端末内で処理しています
@@ -145,6 +173,18 @@ export function QuickAdd({ layout }: { layout: "home" | "fab" }) {
         prefill={prefill ?? undefined}
         onRescan={prefill ? redo : undefined}
         onClose={closeForm}
+      />
+
+      <BatchReview
+        visible={batchOpen}
+        drafts={drafts}
+        setDrafts={setDrafts}
+        context={context}
+        onScanMore={scanMore}
+        onFinish={() => {
+          setBatchOpen(false);
+          setDrafts([]);
+        }}
       />
     </>
   );
@@ -206,7 +246,7 @@ export function QuickAdd({ layout }: { layout: "home" | "fab" }) {
                 レシートを撮って記録
               </Text>
               <Text className="text-xs text-on-accent opacity-80">
-                金額・店名・日時・カテゴリを自動で入力
+                続けて何枚でも。金額・店名・日時を自動入力
               </Text>
             </View>
             <Ionicons

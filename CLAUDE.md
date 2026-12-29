@@ -115,7 +115,10 @@ pnpm build            # 本番ビルド（最終確認）
   Zenn 下書き `docs/promo/zenn-on-device-receipt-ocr.md`。**シミュレータで音声入力を始めると CoreAudio の RPC タイムアウトで落ちる**
   （ホスト Mac のマイク権限まわり。実機で再現しないか要確認）→ 録画時は `simctl privacy revoke microphone`。
 - **★OTA アップデート（EAS Update, 2026-11-23, PROJECT_PLAN §12.8）**: v1.1.0 バイナリに同梱。
-  配信 `cd mobile && EAS_NO_VCS=1 npx eas-cli update --channel production --message "..." --non-interactive`。
+  配信 `cd mobile && EAS_NO_VCS=1 npx eas-cli update --channel production --environment production --platform ios --message "..." --non-interactive`。
+  **作業ツリーがそのまま配信される**ので、未コミットの作りかけがあるときは `git archive` したコピーから出す。
+  配信済み: 2026-12-27 レシートの連続撮影＋一覧でまとめて確認・保存（PROJECT_PLAN §12.13、v1.2.0 向け、
+  group `d6d11930-130a-4eeb-aac2-b8a52f566a6c`）。**実機でのスキャン→一覧→編集のシート遷移は未確認**。
   **runtimeVersion=appVersion: ネイティブ依存/設定を変えたら必ず version を上げてストア提出（OTA で配らない）**。
   外部送信の唯一の例外（更新確認のみ・ユーザーデータは載せない）。App Privacy は申告しない（「データを収集しない」維持, 2026-11-23 決定）。
 - **★UX/機能 大幅改修（2026-07-04, PROJECT_PLAN §12.6）**: 競合・トレンド調査に基づき mobile/ を一括改修。

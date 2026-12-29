@@ -45,8 +45,8 @@ export const expensesQuery = db
   .from(expenses)
   .orderBy(desc(expenses.date), desc(expenses.createdAt));
 
-export async function addExpense(input: NewExpenseInput): Promise<void> {
-  await db.insert(expenses).values({
+function toInsertRow(input: NewExpenseInput): typeof expenses.$inferInsert {
+  return {
     id: newId(),
     date: input.date,
     amount: Math.round(input.amount),
@@ -59,7 +59,17 @@ export async function addExpense(input: NewExpenseInput): Promise<void> {
     lat: input.lat ?? null,
     lng: input.lng ?? null,
     createdAt: new Date().toISOString(),
-  });
+  };
+}
+
+export async function addExpense(input: NewExpenseInput): Promise<void> {
+  await db.insert(expenses).values(toInsertRow(input));
+}
+
+/** まとめて追加する。1つの INSERT なので、全件入るか1件も入らないかのどちらかになる。 */
+export async function addExpenses(inputs: NewExpenseInput[]): Promise<void> {
+  if (inputs.length === 0) return;
+  await db.insert(expenses).values(inputs.map(toInsertRow));
 }
 
 export interface ExpenseLocation {

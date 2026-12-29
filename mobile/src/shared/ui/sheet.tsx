@@ -35,6 +35,8 @@ interface SheetProps {
   children: ReactNode;
   /** 内容が長いシートは true（max-height 88% でスクロール）。 */
   scrollable?: boolean;
+  /** scrollable のとき、スクロールせず下端に残す部分（件数の多い一覧の保存ボタンなど）。 */
+  footer?: ReactNode;
   accessibilityLabel?: string;
 }
 
@@ -47,6 +49,7 @@ export function Sheet({
   onClose,
   children,
   scrollable = false,
+  footer,
   accessibilityLabel,
 }: SheetProps) {
   // 閉じるアニメーションを流し切るため、Modal の実マウントは visible より遅らせる。
@@ -98,13 +101,22 @@ export function Sheet({
 
   const maxHeight = Dimensions.get("window").height * 0.88;
   const body = scrollable ? (
-    <ScrollView
-      style={{ maxHeight }}
-      contentContainerClassName="gap-4 px-5 pb-10"
-      keyboardShouldPersistTaps="handled"
-    >
-      {children}
-    </ScrollView>
+    <View style={{ maxHeight }}>
+      <ScrollView
+        style={styles.shrink}
+        contentContainerClassName={
+          footer ? "gap-4 px-5 pb-4" : "gap-4 px-5 pb-10"
+        }
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+      {footer ? (
+        <View className="gap-3 border-t border-border px-5 pb-10 pt-3">
+          {footer}
+        </View>
+      ) : null}
+    </View>
   ) : (
     <View className="gap-4 px-5 pb-10">{children}</View>
   );
@@ -162,6 +174,7 @@ export function Sheet({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  shrink: { flexShrink: 1 },
   backdrop: {
     position: "absolute",
     top: 0,
