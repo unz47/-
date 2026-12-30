@@ -14,6 +14,7 @@ export const THEME = {
     accent: "#2DD4BF",
     onAccent: "#07120F",
     warning: "#FBBF24",
+    success: "#34D399",
   },
   light: {
     base: "#EDF0F4",
@@ -26,6 +27,7 @@ export const THEME = {
     accent: "#0D9488",
     onAccent: "#FFFFFF",
     warning: "#D97706",
+    success: "#059669",
   },
 } as const;
 

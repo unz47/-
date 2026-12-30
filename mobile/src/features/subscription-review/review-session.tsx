@@ -31,6 +31,7 @@ import { summarizeReviews, type ReviewReason } from "@/shared/lib/sub-review";
 import { Button } from "@/shared/ui/button";
 import { ServiceLogo } from "@/shared/ui/service-logo";
 import { ReviewCard } from "./review-card";
+import { ShareResultSheet } from "./share-result-sheet";
 
 export interface ReviewItem {
   subscription: Subscription;
@@ -206,8 +207,15 @@ function ReviewResult({
   onClose: () => void;
 }) {
   const [recorded, setRecorded] = useState<Subscription[]>([]);
+  const [sharing, setSharing] = useState(false);
   const today = new Date();
   const summary = summarizeReviews(active, latest);
+  // 「解約を記録」した分は active から外れるが、見直しの成果なのでシェア画像には含める。
+  const recordedIds = new Set(recorded.map((s) => s.id));
+  const shareSummary = summarizeReviews(
+    [...active.filter((s) => !recordedIds.has(s.id)), ...recorded],
+    latest,
+  );
   const count = (v: ReviewVerdict) =>
     decisions.filter((d) => d.verdict === v).length;
   const savedMonthly = recorded.reduce((a, s) => a + monthlyEquivalent(s), 0);
@@ -379,7 +387,20 @@ function ReviewResult({
         </View>
       )}
 
+      {decisions.length > 0 && (
+        <Button
+          label="結果を画像でシェア"
+          variant="ghost"
+          onPress={() => setSharing(true)}
+        />
+      )}
       <Button label="閉じる" onPress={onClose} />
+
+      <ShareResultSheet
+        visible={sharing}
+        onClose={() => setSharing(false)}
+        summary={shareSummary}
+      />
     </ScrollView>
   );
 }
