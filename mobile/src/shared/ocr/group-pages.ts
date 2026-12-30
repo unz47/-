@@ -8,13 +8,18 @@ export function stackPages(pages: OcrLine[][]): OcrLine[] {
   return pages.flatMap((lines, i) => lines.map((l) => ({ ...l, y: l.y - i })));
 }
 
-/** next が prev と同じレシートの続きか（どちらもページ単体のヒューリスティック解析結果）。 */
+/**
+ * next が prev と同じレシートの続きか（どちらもページ単体のヒューリスティック解析結果）。
+ * つなげすぎると支出が1件消えて気づきにくいので、2枚が補い合うときだけ true にする
+ * （前=日付あり・合計なし、次=日付なし・合計あり）。外れは一覧の「上のレシートとつなげる」で直せる。
+ */
 export function isContinuation(
   prev: ParsedReceipt,
   next: ParsedReceipt,
 ): boolean {
-  // TODO(human): 長いレシートの続きと判断する条件を書く（今は常に別レシート扱い）
-  return false;
+  const prevIsHead = !!prev.occurredAt && !prev.amountFromTotalLine;
+  const nextIsTail = !next.occurredAt && !!next.amountFromTotalLine;
+  return prevIsHead && nextIsTail;
 }
 
 /** 撮影順のページをレシート単位にまとめる。文字の無いページは前後とつなげず単独で残す。 */

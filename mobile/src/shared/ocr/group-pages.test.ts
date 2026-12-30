@@ -23,6 +23,22 @@ describe("groupPages", () => {
     expect(groupPages([A, B])).toEqual([[A], [B]]);
   });
 
+  it("上半分（日付あり・合計なし）と下半分（日付なし・合計あり）は1枚にまとめる", () => {
+    const head = page("スーパーB", "2026/12/21 18:00", "牛乳 ¥250");
+    const tail = page("食パン ¥180", "合計 ¥430");
+    expect(groupPages([head, tail, A])).toEqual([[head, tail], [A]]);
+  });
+
+  it("合計が読めなくても、次のページに日付があれば別のレシートにする", () => {
+    const faded = page("スーパーB", "2026/12/21 18:00", "牛乳 ¥250");
+    expect(groupPages([faded, A])).toEqual([[faded], [A]]);
+  });
+
+  it("日付が読めなくても、前のページに合計があれば別のレシートにする", () => {
+    const noDate = page("スーパーB", "合計 ¥430");
+    expect(groupPages([A, noDate])).toEqual([[A], [noDate]]);
+  });
+
   it("続きと判定したページは前のレシートにまとめる", () => {
     expect(groupPages([A, B, A], (_, next) => next.amount === 2300)).toEqual([
       [A, B],

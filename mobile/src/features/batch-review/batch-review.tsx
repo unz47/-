@@ -369,6 +369,9 @@ function DraftRow({
             numberOfLines={1}
           >
             {categoryName}
+            {draft.scan.pages.length > 1
+              ? `・${draft.scan.pages.length}枚で1件`
+              : ""}
           </Text>
           {labels.length > 0 && (
             <Text className="text-xs text-warning">⚠ 要確認</Text>
